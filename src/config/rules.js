@@ -3,6 +3,8 @@
  * Contains unified rule structure and predefined rule sets
  */
 
+import { AI_SERVICE_DOMAIN_SUFFIX } from './aiServiceDomains.js';
+
 export const CUSTOM_RULES = [];
 
 export const UNIFIED_RULES = [
@@ -14,7 +16,8 @@ export const UNIFIED_RULES = [
 	{
 		name: 'AI Services',
 		site_rules: ['category-ai-!cn',],
-		ip_rules: []
+		ip_rules: [],
+		domain_suffix: AI_SERVICE_DOMAIN_SUFFIX
 	},
 	{
 		name: 'Bilibili',

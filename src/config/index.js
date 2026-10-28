@@ -25,6 +25,10 @@ export {
 	CLASH_IP_RULE_SETS
 } from './rules.js';
 
+// Supplemental AI service domains
+// Reference only; attach these suffixes to the `AI Services` outbound via `aiServiceDomains.js`.
+export { AI_SERVICE_DOMAIN_SUFFIX } from './aiServiceDomains.js';
+
 // Rule Generators
 export {
 	getOutbounds,
