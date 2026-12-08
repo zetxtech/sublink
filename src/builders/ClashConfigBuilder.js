@@ -72,7 +72,7 @@ function isUnsupportedByLegacyClash(proxyType) {
 }
 
 export class ClashConfigBuilder extends BaseConfigBuilder {
-    constructor(inputString, selectedRules, customRules, baseConfig, lang, userAgent, groupByCountry = false, enableClashUI = false, externalController, externalUiDownloadUrl, includeAutoSelect = true, useProviders = false) {
+    constructor(inputString, selectedRules, customRules, baseConfig, lang, userAgent, groupByCountry = false, enableClashUI = false, externalController, externalUiDownloadUrl, includeAutoSelect = true, useProviders = false, proxyServerNameserverPolicy = {}) {
         if (!baseConfig) {
             baseConfig = CLASH_CONFIG;
         }
@@ -84,6 +84,7 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
         this.enableClashUI = enableClashUI;
         this.externalController = externalController;
         this.externalUiDownloadUrl = externalUiDownloadUrl;
+        this.proxyServerNameserverPolicy = proxyServerNameserverPolicy;
     }
 
     /**
@@ -630,7 +631,17 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
         return generateRules(this.selectedRules, this.customRules);
     }
 
+    applyProxyServerNameserverPolicy() {
+        if (!Object.keys(this.proxyServerNameserverPolicy).length) return;
+        const dns = this.config.dns || {};
+        this.config.dns = { ...dns, enable: dns.enable ?? true,
+            'proxy-server-nameserver': Array.isArray(dns['proxy-server-nameserver']) && dns['proxy-server-nameserver'].length ? dns['proxy-server-nameserver'] : [...CLASH_CONFIG.dns['proxy-server-nameserver']],
+            'proxy-server-nameserver-policy': { ...(dns['proxy-server-nameserver-policy'] || {}), ...this.proxyServerNameserverPolicy }
+        };
+    }
+
     formatConfig() {
+        this.applyProxyServerNameserverPolicy();
         const rules = this.generateRules();
         const useMrs = supportsMrsFormat(this.userAgent);
         const { site_rule_providers, ip_rule_providers } = generateClashRuleSets(this.selectedRules, this.customRules, useMrs);

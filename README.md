@@ -66,6 +66,7 @@ Sing-Box • Clash • Xray/V2Ray • Surge
 - Flexible API for script automation
 - Multi-language support (Chinese, English, Persian, Russian)
 - Web interface with predefined rule sets and customizable policy groups
+- Optional Mihomo / Clash Meta proxy server DNS policy, including proxy-provider subscriptions
 
 ## 🤝 Contributing
 

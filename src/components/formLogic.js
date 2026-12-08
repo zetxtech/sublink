@@ -1,4 +1,4 @@
-export const formLogicFn = (t) => {
+export const formLogicFn = (t, parseProxyServerNameserverPolicy) => {
   const SUBSCRIPTION_CLIENTS = {
     xray: "xray",
     singbox: "singbox",
@@ -113,6 +113,8 @@ export const formLogicFn = (t) => {
       enableClashUI: false,
       externalController: "",
       externalUiDownloadUrl: "",
+      proxyServerNameserverPolicy: "",
+      proxyServerNameserverPolicyError: "",
       configType: "singbox",
       configEditor: "",
       savingConfig: false,
@@ -173,6 +175,7 @@ export const formLogicFn = (t) => {
           localStorage.getItem("externalController") || "";
         this.externalUiDownloadUrl =
           localStorage.getItem("externalUiDownloadUrl") || "";
+        this.proxyServerNameserverPolicy = localStorage.getItem("proxyServerNameserverPolicy") || "";
         this.customUA = localStorage.getItem("userAgent") || "";
         this.configEditor = localStorage.getItem("configEditor") || "";
         this.configType = localStorage.getItem("configType") || "singbox";
@@ -266,6 +269,7 @@ export const formLogicFn = (t) => {
         this.$watch("externalUiDownloadUrl", (val) =>
           localStorage.setItem("externalUiDownloadUrl", val),
         );
+        this.$watch("proxyServerNameserverPolicy", (val) => { localStorage.setItem("proxyServerNameserverPolicy", val); this.proxyServerNameserverPolicyError = ""; });
         this.$watch("customUA", (val) =>
           localStorage.setItem("userAgent", val),
         );
@@ -387,6 +391,7 @@ export const formLogicFn = (t) => {
           this.externalController = state.externalController;
         if (typeof state.externalUiDownloadUrl === "string")
           this.externalUiDownloadUrl = state.externalUiDownloadUrl;
+        this.proxyServerNameserverPolicy = typeof state.proxyServerNameserverPolicy === "string" ? state.proxyServerNameserverPolicy : "";
         if (typeof state.configType === "string")
           this.configType = state.configType;
         if (typeof state.configEditor === "string")
@@ -655,6 +660,7 @@ export const formLogicFn = (t) => {
         this.enableClashUI = false;
         this.externalController = "";
         this.externalUiDownloadUrl = "";
+        this.proxyServerNameserverPolicy = "";
         this.customUA = "";
         this.selectedPredefinedRule = "balanced";
         this.applyPredefinedRule();
@@ -718,7 +724,15 @@ export const formLogicFn = (t) => {
         );
       },
 
+      validateProxyServerNameserverPolicy() {
+        this.proxyServerNameserverPolicyError = "";
+        if (!this.proxyServerNameserverPolicy.trim()) return true;
+        try { parseProxyServerNameserverPolicy(this.proxyServerNameserverPolicy, window.jsyaml.load); return true; }
+        catch { this.proxyServerNameserverPolicyError = window.APP_TRANSLATIONS.proxyServerDnsPolicyInvalid; return false; }
+      },
+
       async submitForm() {
+        if (!this.validateProxyServerNameserverPolicy()) return;
         this.loading = true;
         this.shortenedLinks = null; // Reset shortened links when generating new links
         try {
@@ -738,6 +752,7 @@ export const formLogicFn = (t) => {
           params.append("ua", this.customUA);
           params.append("selectedRules", JSON.stringify(this.selectedRules));
           params.append("customRules", JSON.stringify(customRules));
+          if (this.proxyServerNameserverPolicy.trim()) params.append("proxy_server_nameserver_policy", this.proxyServerNameserverPolicy);
 
           if (this.groupByCountry) params.append("group_by_country", "true");
           if (!this.includeAutoSelect)
@@ -775,6 +790,7 @@ export const formLogicFn = (t) => {
               enableClashUI: this.enableClashUI,
               externalController: this.externalController,
               externalUiDownloadUrl: this.externalUiDownloadUrl,
+              proxyServerNameserverPolicy: this.proxyServerNameserverPolicy,
               customUA: this.customUA,
               configType: this.configType,
               configEditor: this.configEditor,
@@ -1032,6 +1048,7 @@ export const formLogicFn = (t) => {
         }
 
         // Extract other parameters
+        this.proxyServerNameserverPolicy = params.get("proxy_server_nameserver_policy") || "";
         this.groupByCountry = params.get("group_by_country") === "true";
         this.includeAutoSelect = params.get("include_auto_select") !== "false";
         this.enableClashUI = params.get("enable_clash_ui") === "true";
@@ -1062,6 +1079,7 @@ export const formLogicFn = (t) => {
           customRules ||
           this.groupByCountry ||
           this.enableClashUI ||
+          this.proxyServerNameserverPolicy ||
           externalController ||
           externalUiDownloadUrl ||
           ua ||
