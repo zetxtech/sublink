@@ -55,7 +55,7 @@ export const Form = (props) => {
     window.APP_TRANSLATIONS = ${JSON.stringify(translations)};
     window.PREDEFINED_RULE_SETS = ${JSON.stringify(PREDEFINED_RULE_SETS)};
     window.APP_LANG = ${JSON.stringify(lang || "zh-CN")};
-    (${formLogicFn.toString()})(undefined, (${parser.slice(0,-1)}));
+    (${formLogicFn.toString()})(undefined, (${parseProxyServerNameserverPolicy.toString()}));
   `;
 
   const SidebarPanels = () => (
