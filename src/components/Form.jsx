@@ -5,6 +5,7 @@ import { CustomRules } from "./CustomRules.jsx";
 import { TextareaWithActions } from "./TextareaWithActions.jsx";
 import { ValidatedTextarea } from "./ValidatedTextarea.jsx";
 import { formLogicFn } from "./formLogic.js";
+import { parseProxyServerNameserverPolicy } from "../config/proxyServerDnsPolicy.js";
 
 const LINK_FIELDS = [
   { key: "xray", labelKey: "xrayLink" },
@@ -44,6 +45,7 @@ export const Form = (props) => {
     cancel: t("cancel"),
     invalidSubscriptionUrl: t("invalidSubscriptionUrl"),
     parseConfigFailed: t("parseConfigFailed"),
+    proxyServerDnsPolicyInvalid: t("proxyServerDnsPolicyInvalid"),
   };
 
   const scriptContent = `
@@ -53,7 +55,7 @@ export const Form = (props) => {
     window.APP_TRANSLATIONS = ${JSON.stringify(translations)};
     window.PREDEFINED_RULE_SETS = ${JSON.stringify(PREDEFINED_RULE_SETS)};
     window.APP_LANG = ${JSON.stringify(lang || "zh-CN")};
-    (${formLogicFn.toString()})();
+    (${formLogicFn.toString()})(undefined, (${parseProxyServerNameserverPolicy.toString()}));
   `;
 
   const SidebarPanels = () => (
@@ -240,6 +242,11 @@ export const Form = (props) => {
               </div>
 
               <CustomRules t={t} />
+              <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+                <ValidatedTextarea id="proxy-server-dns-policy" name="proxyServerNameserverPolicy" model="proxyServerNameserverPolicy" label={t("proxyServerDnsPolicy")} labelPrefix={<i class="fas fa-network-wired text-gray-400"></i>} variant="mono" rows={6} placeholder={"+.example.com:\n  - tcp://dns.example.net:8080"} pasteLabel={t("paste")} clearLabel={t("clear")} textareaAttrs={{ spellcheck: "false", autocapitalize: "off" }} validation={{ error: { show: "proxyServerNameserverPolicyError", textExpr: "proxyServerNameserverPolicyError" } }}>
+                  <p class="text-sm text-gray-500 dark:text-gray-400">{t("proxyServerDnsPolicyDescription")}</p>
+                </ValidatedTextarea>
+              </div>
 
               <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2">

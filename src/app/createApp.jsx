@@ -14,7 +14,8 @@ import { encodeBase64, tryDecodeSubscriptionLines } from '../utils.js';
 import { APP_NAME, APP_SUBTITLE } from '../constants.js';
 import { ShortLinkService } from '../services/shortLinkService.js';
 import { ConfigStorageService } from '../services/configStorageService.js';
-import { ServiceError, MissingDependencyError } from '../services/errors.js';
+import { ServiceError, MissingDependencyError, InvalidPayloadError } from '../services/errors.js';
+import { parseProxyServerNameserverPolicy } from '../config/proxyServerDnsPolicy.js';
 import { normalizeRuntime } from '../runtime/runtimeConfig.js';
 import { PREDEFINED_RULE_SETS, SING_BOX_CONFIG, SING_BOX_CONFIG_V1_11, generateSubconverterConfig } from '../config/index.js';
 import { readResponseText } from '../parsers/subscription/httpSubscriptionFetcher.js';
@@ -147,6 +148,9 @@ export function createApp(bindings = {}) {
 
             const selectedRules = parseSelectedRules(c.req.query('selectedRules'));
             const customRules = parseJsonArray(c.req.query('customRules'));
+            let proxyServerNameserverPolicy;
+            try { proxyServerNameserverPolicy = parseProxyServerNameserverPolicy(c.req.query('proxy_server_nameserver_policy'), yaml.load); }
+            catch (error) { throw new InvalidPayloadError('Invalid proxy-server-nameserver-policy: ' + error.message); }
             const ua = resolveEffectiveUserAgent(c.req, c.req.query('ua'), resolveClientType(c.req, 'clash'));
             const groupByCountry = parseBooleanFlag(c.req.query('group_by_country'));
             const includeAutoSelect = c.req.query('include_auto_select') !== 'false';
@@ -175,7 +179,8 @@ export function createApp(bindings = {}) {
                 externalController,
                 externalUiDownloadUrl,
                 includeAutoSelect,
-                useProviders
+                useProviders,
+                proxyServerNameserverPolicy
             );
             await builder.build();
             const clashHeaders = { 'Content-Type': 'text/yaml; charset=utf-8' };

@@ -258,8 +258,7 @@ export class BaseConfigBuilder {
                 } else {
                     result[key] = deepCopy(value);
                 }
-            } else if (key === 'nameserver-policy' && typeof value === 'object' && !Array.isArray(value)) {
-                // Merge nameserver-policy object
+            } else if (['nameserver-policy', 'proxy-server-nameserver-policy'].includes(key) && value && typeof value === 'object' && !Array.isArray(value)) {
                 result[key] = { ...(result[key] || {}), ...deepCopy(value) };
             } else {
                 result[key] = deepCopy(value);
