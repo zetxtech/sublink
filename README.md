@@ -54,17 +54,30 @@ is served from is deployment-specific and is **not** kept in the repository.
 
 To deploy the Worker to your own route:
 
-1. Create `wrangler.local.toml` next to `wrangler.toml`. It is git-ignored and extends the
-   committed config, so only the route needs to be repeated:
+1. Create `wrangler.local.toml` next to `wrangler.toml`. It is git-ignored, mirrors the
+   committed settings and adds your route:
 
    ```toml
-   [[extends]]
-   path = "wrangler.toml"
+   name = "sublink"
+   main = "src/worker.jsx"
+   compatibility_date = "2024-07-24"
+   compatibility_flags = ["nodejs_compat"]
+
+   [[kv_namespaces]]
+   binding = "SUBLINK_KV"
+   id = "<your-kv-namespace-id>"
 
    [[routes]]
    pattern = "<subdomain>.<your-zone>/*"
    zone_name = "<your-zone>"
+
+   [assets]
+   directory = "./public"
    ```
+
+   Wrangler has no config include mechanism, and a config in a subdirectory would resolve
+   `main` and `assets` relative to itself, so the file repeats the shared settings — keep
+   them in sync with `wrangler.toml` when they change.
 
 2. Deploy:
 
