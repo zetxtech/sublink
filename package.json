@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build-vercel.mjs",
-    "deploy": "npm run setup-kv && wrangler deploy",
+    "deploy": "node -e \"const fs=require('fs');const local=fs.existsSync('wrangler.local.toml');const args=['node_modules/wrangler/bin/wrangler.js','deploy'].concat(local?['--config','wrangler.local.toml']:[]);console.log(local?'[deploy] using wrangler.local.toml':'[deploy] using wrangler.toml (no route attached)');require('child_process').spawnSync(process.execPath,args,{stdio:'inherit'});\"",
     "dev": "wrangler dev",
     "start": "wrangler dev",
     "test": "vitest run",

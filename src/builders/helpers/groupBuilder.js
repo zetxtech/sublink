@@ -1,4 +1,12 @@
+import { AI_SERVICE_GROUP_NAMES } from '../../config/aiServiceDomains.js';
+
 const normalize = (value) => typeof value === 'string' ? value.trim() : value;
+
+export function withDefaultAIGroup(outbound, options, translator) {
+    return AI_SERVICE_GROUP_NAMES.has(outbound)
+        ? uniqueNames([translator('outboundNames.AI Services'), ...options])
+        : options;
+}
 
 export function uniqueNames(names = []) {
     const seen = new Set();

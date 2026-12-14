@@ -5,6 +5,7 @@
 
 import { UNIFIED_RULES, PREDEFINED_RULE_SETS, SITE_RULE_SETS, IP_RULE_SETS, CLASH_SITE_RULE_SETS, CLASH_IP_RULE_SETS } from './rules.js';
 import { SITE_RULE_SET_BASE_URL, IP_RULE_SET_BASE_URL, CLASH_SITE_RULE_SET_BASE_URL, CLASH_IP_RULE_SET_BASE_URL } from './ruleUrls.js';
+import { AI_SERVICE_RULES } from './aiServiceDomains.js';
 
 // Helper function to get outbounds based on selected rule names
 export function getOutbounds(selectedRuleNames) {
@@ -13,7 +14,9 @@ export function getOutbounds(selectedRuleNames) {
 	}
 	return UNIFIED_RULES
 		.filter(rule => selectedRuleNames.includes(rule.name))
-		.map(rule => rule.name);
+		.flatMap(rule => rule.name === 'AI Services'
+			? [rule.name, ...AI_SERVICE_RULES.map(service => service.name)]
+			: [rule.name]);
 }
 
 // Helper function to generate rules based on selected rule names
@@ -30,6 +33,16 @@ export function generateRules(selectedRules = [], customRules = []) {
 
 	UNIFIED_RULES.forEach(rule => {
 		if (selectedRules.includes(rule.name)) {
+			if (rule.name === 'AI Services') {
+				rules.push({ site_rules: [], ip_rules: [], outbound: rule.name });
+				AI_SERVICE_RULES.forEach(service => rules.push({
+					site_rules: service.site_rules || [],
+					ip_rules: [],
+					domain_suffix: service.domain_suffix,
+					outbound: service.name
+				}));
+				return;
+			}
 			rules.push({
 				site_rules: rule.site_rules,
 				ip_rules: rule.ip_rules,

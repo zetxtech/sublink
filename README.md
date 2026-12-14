@@ -46,6 +46,37 @@
 - **Docker**: `docker pull ghcr.io/7sageer/sublink-worker:latest`
 - **Docker Compose**: `docker compose up -d` (includes Redis)
 
+### Publish to Cloudflare
+
+`wrangler.toml` holds the shared Worker configuration: the script name, the entry module,
+the KV binding and observability settings. The route (custom domain) a specific deployment
+is served from is deployment-specific and is **not** kept in the repository.
+
+To deploy the Worker to your own route:
+
+1. Create `wrangler.local.toml` next to `wrangler.toml`. It is git-ignored and extends the
+   committed config, so only the route needs to be repeated:
+
+   ```toml
+   [[extends]]
+   path = "wrangler.toml"
+
+   [[routes]]
+   pattern = "<subdomain>.<your-zone>/*"
+   zone_name = "<your-zone>"
+   ```
+
+2. Deploy:
+
+   ```bash
+   npx wrangler login        # once, if you have not authenticated yet
+   npm run deploy
+   ```
+
+`npm run deploy` uses `wrangler.local.toml` whenever it exists, and falls back to
+`wrangler.toml` otherwise — in that case the Worker is deployed without any route
+attached, so nothing changes for anyone who has not set up their own domain.
+
 ## ✨ Features
 
 ### Supported Protocols

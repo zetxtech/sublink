@@ -108,7 +108,7 @@ export const formLogicFn = (t, parseProxyServerNameserverPolicy) => {
       selectedRules: [],
       selectedPredefinedRule: "balanced",
       subconverterCopied: false,
-      groupByCountry: false,
+      groupByCountry: true,
       includeAutoSelect: true,
       enableClashUI: false,
       externalController: "",
@@ -167,7 +167,7 @@ export const formLogicFn = (t, parseProxyServerNameserverPolicy) => {
         // Load saved data
         this.input = localStorage.getItem("inputTextarea") || "";
         this.showAdvanced = localStorage.getItem("advancedToggle") === "true";
-        this.groupByCountry = localStorage.getItem("groupByCountry") === "true";
+        this.groupByCountry = localStorage.getItem("groupByCountry") !== "false";
         this.includeAutoSelect =
           localStorage.getItem("includeAutoSelect") !== "false";
         this.enableClashUI = localStorage.getItem("enableClashUI") === "true";
@@ -655,7 +655,7 @@ export const formLogicFn = (t, parseProxyServerNameserverPolicy) => {
       resetParsedFormState() {
         this.generatedLinks = null;
         this.shortenedLinks = null;
-        this.groupByCountry = false;
+        this.groupByCountry = true;
         this.includeAutoSelect = true;
         this.enableClashUI = false;
         this.externalController = "";

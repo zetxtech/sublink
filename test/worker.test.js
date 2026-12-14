@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createApp } from '../src/app/createApp.jsx';
 import { MemoryKVAdapter } from '../src/adapters/kv/memoryKv.js';
 import yaml from 'js-yaml';
+import { APP_NAME } from '../src/constants.js';
 
 const createTestApp = (overrides = {}) => {
     const runtime = {
@@ -28,7 +29,7 @@ describe('Worker', () => {
         expect(res.status).toBe(200);
         expect(res.headers.get('content-type')).toContain('text/html');
         const text = await res.text();
-        expect(text).toContain('Sublink Worker');
+        expect(text).toContain(`<title>${APP_NAME} - `);
     });
 
     it('GET /singbox returns JSON', async () => {

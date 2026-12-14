@@ -7,6 +7,7 @@ import { createTranslator } from '../i18n/index.js';
 import { generateRules } from './ruleGenerators.js';
 import { COUNTRY_DATA, getCountryDisplayName } from '../utils.js';
 import { DIRECT_DEFAULT_RULES } from './rules.js';
+import { AI_SERVICE_GROUP_NAMES } from './aiServiceDomains.js';
 
 // Rule names that should default to REJECT
 const REJECT_RULES = new Set(['Ad Block']);
@@ -158,18 +159,19 @@ export function generateSubconverterConfig({ selectedRules = [], lang = 'zh-CN',
 		} else if (DIRECT_DEFAULT_RULES.has(rule.outbound)) {
 			lines.push(`custom_proxy_group=${groupName}\`select\`[]DIRECT\`[]${nodeSelectName}`);
 		} else {
+			const aiDefault = AI_SERVICE_GROUP_NAMES.has(rule.outbound) ? `[]${t('outboundNames.AI Services')}\`` : '';
 			if (groupByCountry) {
 				const refs = buildCountryGroupRefs(countryGroupNames);
 				if (includeAutoSelect) {
-					lines.push(`custom_proxy_group=${groupName}\`select\`[]${nodeSelectName}\`[]${autoSelectName}\`[]${manualSwitchName}\`${refs}\`[]DIRECT`);
+					lines.push(`custom_proxy_group=${groupName}\`select\`${aiDefault}[]${nodeSelectName}\`[]${autoSelectName}\`[]${manualSwitchName}\`${refs}\`[]DIRECT`);
 				} else {
-					lines.push(`custom_proxy_group=${groupName}\`select\`[]${nodeSelectName}\`[]${manualSwitchName}\`${refs}\`[]DIRECT`);
+					lines.push(`custom_proxy_group=${groupName}\`select\`${aiDefault}[]${nodeSelectName}\`[]${manualSwitchName}\`${refs}\`[]DIRECT`);
 				}
 			} else {
 				if (includeAutoSelect) {
-					lines.push(`custom_proxy_group=${groupName}\`select\`[]${nodeSelectName}\`[]${autoSelectName}\`[]DIRECT\`.*`);
+					lines.push(`custom_proxy_group=${groupName}\`select\`${aiDefault}[]${nodeSelectName}\`[]${autoSelectName}\`[]DIRECT\`.*`);
 				} else {
-					lines.push(`custom_proxy_group=${groupName}\`select\`[]${nodeSelectName}\`[]DIRECT\`.*`);
+					lines.push(`custom_proxy_group=${groupName}\`select\`${aiDefault}[]${nodeSelectName}\`[]DIRECT\`.*`);
 				}
 			}
 		}

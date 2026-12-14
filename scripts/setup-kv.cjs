@@ -14,7 +14,13 @@ const SUPPORTED_TITLES = [
   LEGACY_KV_NAMESPACE_NAME,
   FALLBACK_KV_NAMESPACE_NAME
 ];
-const WRANGLER_CONFIG_PATH = path.join(__dirname, '..', 'wrangler.toml');
+// Deployment overrides (routes, custom domains) live in the git-ignored
+// wrangler.local.toml, so keep the KV binding in whichever config is actually
+// used for deployment.
+const WRANGLER_LOCAL_CONFIG_PATH = path.join(__dirname, '..', 'wrangler.local.toml');
+const WRANGLER_CONFIG_PATH = fs.existsSync(WRANGLER_LOCAL_CONFIG_PATH)
+  ? WRANGLER_LOCAL_CONFIG_PATH
+  : path.join(__dirname, '..', 'wrangler.toml');
 
 // 执行wrangler命令并返回结果
 function runWranglerCommand(command, ignoreError = false) {
@@ -137,7 +143,7 @@ function createKvNamespace() {
 
 // 更新wrangler.toml文件
 function updateWranglerConfig(kvNamespaceId) {
-  console.log(`更新wrangler.toml文件...`);
+  console.log(`更新${path.basename(WRANGLER_CONFIG_PATH)}文件...`);
   
   try {
     let config = fs.readFileSync(WRANGLER_CONFIG_PATH, 'utf8');

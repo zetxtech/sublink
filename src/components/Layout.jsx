@@ -15,6 +15,52 @@ export const Layout = (props) => {
         <link rel="icon" type="image/x-icon" href="/favicon.ico" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
         <script src="https://cdn.tailwindcss.com"></script>
+        <script>
+          tailwind.config = {
+            darkMode: 'class',
+            theme: {
+              extend: {
+                colors: {
+                  primary: {
+                    50: '#eef9ff',
+                    100: '#dcf2ff',
+                    200: '#b2e6ff',
+                    300: '#6ed4ff',
+                    400: '#33c5ff', // Spaceship Blue
+                    500: '#0aa3eb',
+                    600: '#0082ca',
+                    700: '#0068a3',
+                    800: '#005887',
+                    900: '#06496f',
+                    950: '#042f4a',
+                  },
+                  gray: {
+                    850: '#1f2937',
+                    900: '#111827',
+                    950: '#0b0f19', // Deep dark for background
+                  }
+                },
+                fontFamily: {
+                  sans: ['Inter', 'sans-serif'],
+                }
+              }
+            }
+          }
+        </script>
+        <script>
+          // Apply the saved or system theme before first paint to avoid a flash of the wrong theme.
+          (function () {
+            try {
+              const stored = localStorage.getItem('theme');
+              const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+              if (stored === 'dark' || (!stored && prefersDark)) {
+                document.documentElement.classList.add('dark');
+              }
+            } catch (_) {
+              // Ignore storage or matchMedia failures.
+            }
+          })();
+        </script>
         <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
         <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js" crossorigin="anonymous"></script>
         <script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js" crossorigin="anonymous"></script>

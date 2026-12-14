@@ -4,29 +4,30 @@ import { createTranslator } from '../src/i18n/index.js';
 import { ClashConfigBuilder } from '../src/builders/ClashConfigBuilder.js';
 import { SingboxConfigBuilder } from '../src/builders/SingboxConfigBuilder.js';
 import { SurgeConfigBuilder } from '../src/builders/SurgeConfigBuilder.js';
-import { generateRules, generateSubconverterConfig } from '../src/config/index.js';
-
-/**
- * The `AI Services` outbound relies on the remote `category-ai-!cn` rule set, which does not
- * cover Google's AI endpoints. These tests guard the supplemental domain list that keeps
- * Gemini, AI Studio and their backend endpoints on the AI outbound.
- */
+import { generateRules, generateSubconverterConfig, getOutbounds } from '../src/config/index.js';
 
 const t = createTranslator('zh-CN');
-const AI_GROUP = t('outboundNames.AI Services');
-
-const REQUIRED_DOMAINS = [
-	'alkalimakersuite-pa.clients6.google.com',
-	'alkalicore-pa.clients6.google.com',
-	'signaler-pa.clients6.google.com',
-	'gemini.google.com',
-	'generativelanguage.googleapis.com',
-	'play.google.com'
-];
-
-const clashInput = `
+const group = name => t(`outboundNames.${name}`);
+const services = {
+    Gemini: ['gemini.google.com', 'generativelanguage.googleapis.com', 'alkalimakersuite-pa.clients6.google.com', 'signaler-pa.clients6.google.com'],
+    ChatGPT: ['chatgpt.com', 'openai.com', 'sora.com'],
+    Claude: ['claude.ai', 'anthropic.com', 'claudeusercontent.com'],
+    Grok: ['grok.com', 'x.ai'],
+    Muse: ['muse.ai', 'ai.meta.com'],
+    'Meta AI': ['meta.ai'],
+    Perplexity: ['perplexity.ai'],
+    Copilot: ['copilot.com', 'copilot.microsoft.com'],
+    DeepSeek: ['deepseek.com'],
+    Mistral: ['mistral.ai'],
+    Poe: ['poe.com', 'poecdn.net'],
+    OpenRouter: ['openrouter.ai'],
+    'Character AI': ['character.ai'],
+    Manus: ['manus.im']
+};
+const serviceNames = [...Object.keys(services), 'Other AI Services'];
+const input = `
 proxies:
-  - name: Node-A
+  - name: US-Node
     type: ss
     server: a.example.com
     port: 443
@@ -34,63 +35,74 @@ proxies:
     password: test
 `;
 
-describe('AI service rule coverage', () => {
-	it('binds the supplemental Google AI domains to the AI Services outbound', () => {
-		const rules = generateRules(['AI Services']);
-		const aiRule = rules.find(rule => rule.outbound === 'AI Services');
+describe('AI service groups', () => {
+    it('expands the existing AI selection into specific rules followed by the catch-all', () => {
+        const rules = generateRules(['AI Services', 'Google']);
+        expect(getOutbounds(['AI Services'])).toEqual(['AI Services', ...serviceNames]);
+        for (const [name, domains] of Object.entries(services)) {
+            expect(rules.find(rule => rule.outbound === name).domain_suffix).toEqual(expect.arrayContaining(domains));
+        }
+        expect(rules.find(rule => rule.outbound === 'Gemini').domain_suffix).not.toContain('play.google.com');
+        expect(rules.find(rule => rule.outbound === 'Other AI Services').site_rules).toContain('category-ai-!cn');
+        expect(rules.findIndex(rule => rule.outbound === 'Other AI Services')).toBeLessThan(rules.findIndex(rule => rule.outbound === 'Google'));
+        expect(generateRules('minimal').map(rule => rule.outbound)).not.toContain('Gemini');
+    });
 
-		expect(aiRule).toBeDefined();
-		expect(aiRule.site_rules).toContain('category-ai-!cn');
-		REQUIRED_DOMAINS.forEach(domain => {
-			expect(aiRule.domain_suffix).toContain(domain);
-		});
-	});
+    it('generates Clash selectors with AI as the default and regions as alternatives', async () => {
+        const built = yaml.load(await new ClashConfigBuilder(input, 'balanced', [], null, 'zh-CN', 'test-agent', true).build());
+        for (const name of serviceNames) {
+            const selector = built['proxy-groups'].find(item => item.name === group(name));
+            expect(selector.proxies[0]).toBe(group('AI Services'));
+            expect(selector.proxies).toContain('🇺🇸 美国');
+        }
+        for (const [name, domains] of Object.entries(services)) {
+            for (const domain of domains) {
+                const index = built.rules.indexOf(`DOMAIN-SUFFIX,${domain},${group(name)}`);
+                expect(index).toBeGreaterThanOrEqual(0);
+                expect(index).toBeLessThan(built.rules.indexOf(`RULE-SET,category-ai-!cn,${group('Other AI Services')}`));
+            }
+        }
+    });
 
-	it('emits inline domain rules before the rule set in Clash configs', async () => {
-		const builder = new ClashConfigBuilder(clashInput, ['AI Services'], [], null, 'zh-CN', 'test-agent');
-		const built = yaml.load(await builder.build());
-		const rules = built.rules;
+    it('generates sing-box selectors and matching routes', async () => {
+        const builder = new SingboxConfigBuilder(input, ['AI Services', 'Google'], [], null, 'zh-CN', 'test-agent', true);
+        await builder.build();
+        for (const name of serviceNames) {
+            const selector = builder.config.outbounds.find(item => item.tag === group(name));
+            expect(selector.outbounds[0]).toBe(group('AI Services'));
+            expect(selector.outbounds).toContain('🇺🇸 美国');
+        }
+        for (const [name, domains] of Object.entries(services)) {
+            expect(builder.config.route.rules.find(rule => rule.outbound === group(name)).domain_suffix).toEqual(expect.arrayContaining(domains));
+        }
+        expect(builder.config.route.rules.find(rule => rule.outbound === group('Other AI Services')).rule_set).toContain('category-ai-!cn');
+    });
 
-		const inlineIndex = rules.indexOf(`DOMAIN-SUFFIX,alkalimakersuite-pa.clients6.google.com,${AI_GROUP}`);
-		const ruleSetIndex = rules.indexOf(`RULE-SET,category-ai-!cn,${AI_GROUP}`);
+    it('generates Surge groups and rules', async () => {
+        const text = await new SurgeConfigBuilder(input, ['AI Services', 'Google'], [], null, 'zh-CN', 'test-agent', true).build();
+        for (const name of serviceNames) {
+            const line = text.split('\n').find(value => value.startsWith(`${group(name)} = select`));
+            expect(line).toContain(`select, ${group('AI Services')},`);
+            expect(line).toContain('🇺🇸 美国');
+        }
+        for (const [name, domains] of Object.entries(services)) {
+            for (const domain of domains) expect(text).toContain(`DOMAIN-SUFFIX,${domain},${group(name)}`);
+        }
+        expect(text).toContain(`category-ai-!cn.conf,${group('Other AI Services')}`);
+    });
 
-		expect(inlineIndex).toBeGreaterThanOrEqual(0);
-		expect(ruleSetIndex).toBeGreaterThanOrEqual(0);
-		expect(inlineIndex).toBeLessThan(ruleSetIndex);
-
-		REQUIRED_DOMAINS.forEach(domain => {
-			expect(rules).toContain(`DOMAIN-SUFFIX,${domain},${AI_GROUP}`);
-		});
-	});
-
-	it('adds the supplemental domains to sing-box route rules', async () => {
-		const builder = new SingboxConfigBuilder(clashInput, ['AI Services'], [], null, 'zh-CN', 'test-agent');
-		await builder.build();
-
-		const aiRule = (builder.config.route.rules || []).find(rule =>
-			rule.outbound === AI_GROUP && Array.isArray(rule.domain_suffix)
-		);
-
-		expect(aiRule).toBeDefined();
-		REQUIRED_DOMAINS.forEach(domain => {
-			expect(aiRule.domain_suffix).toContain(domain);
-		});
-	});
-
-	it('adds the supplemental domains to Surge rules', async () => {
-		const builder = new SurgeConfigBuilder(clashInput, ['AI Services'], [], null, 'zh-CN', 'test-agent', false);
-		const text = await builder.build();
-
-		REQUIRED_DOMAINS.forEach(domain => {
-			expect(text).toContain(`DOMAIN-SUFFIX,${domain},${AI_GROUP}`);
-		});
-	});
-
-	it('adds the supplemental domains to subconverter configs', () => {
-		const ini = generateSubconverterConfig({ selectedRules: ['AI Services'], lang: 'zh-CN' });
-
-		REQUIRED_DOMAINS.forEach(domain => {
-			expect(ini).toContain(`ruleset=${AI_GROUP},[]DOMAIN-SUFFIX,${domain}`);
-		});
-	});
+    it('generates subconverter groups and rules for both country grouping modes', () => {
+        for (const groupByCountry of [true, false]) {
+            const ini = generateSubconverterConfig({ selectedRules: ['AI Services', 'Google'], lang: 'zh-CN', groupByCountry });
+            for (const name of serviceNames) {
+                const line = ini.split('\n').find(value => value.startsWith(`custom_proxy_group=${group(name)}\``));
+                expect(line).toContain(`\`select\`[]${group('AI Services')}\``);
+                expect(line).toContain(groupByCountry ? '[]🇺🇸 美国' : '.*');
+            }
+            for (const [name, domains] of Object.entries(services)) {
+                for (const domain of domains) expect(ini).toContain(`ruleset=${group(name)},[]DOMAIN-SUFFIX,${domain}`);
+            }
+            expect(ini).toContain(`ruleset=${group('Other AI Services')},[]GEOSITE,category-ai-!cn`);
+        }
+    });
 });

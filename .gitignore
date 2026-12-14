@@ -170,6 +170,12 @@ dist
 
 .dev.vars
 .wrangler/
+# Local deployment overrides: routes and custom domains stay out of the repository
+wrangler.local.toml
+
+# Local agent tooling state and scratch diagnostics
+.cortexkit/
+probe_result.txt
 
 .editorconfig
 .prettierrc
