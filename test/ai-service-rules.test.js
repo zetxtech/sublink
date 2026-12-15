@@ -25,6 +25,7 @@ const services = {
     Manus: ['manus.im']
 };
 const serviceNames = Object.keys(services);
+const aiSelection = ['AI Services', ...serviceNames, 'Google'];
 const input = `
 proxies:
   - name: US-Node
@@ -36,22 +37,30 @@ proxies:
 `;
 
 describe('AI service groups', () => {
-    it('expands the existing AI selection into specific rules followed by the catch-all', () => {
+    it('only adds the shared catch-all when AI Services is selected', () => {
         const rules = generateRules(['AI Services', 'Google']);
-        expect(getOutbounds(['AI Services'])).toEqual(['AI Services', ...serviceNames]);
+        const aiRule = rules.find(rule => rule.outbound === 'AI Services');
+        expect(aiRule.site_rules).toContain('category-ai-!cn');
+        expect(rules.map(rule => rule.outbound)).not.toContain('Gemini');
+        expect(getOutbounds(['AI Services'])).toEqual(['AI Services']);
+        expect(getOutbounds(['Gemini'])).toEqual(['Gemini']);
+    });
+
+    it('emits provider rules only when the providers are selected, ahead of the catch-all', () => {
+        const rules = generateRules(aiSelection);
         for (const [name, domains] of Object.entries(services)) {
             expect(rules.find(rule => rule.outbound === name).domain_suffix).toEqual(expect.arrayContaining(domains));
         }
         expect(rules.find(rule => rule.outbound === 'Gemini').domain_suffix).not.toContain('play.google.com');
         const catchAllIndex = rules.findIndex(rule => rule.outbound === 'AI Services');
-        expect(rules.find(rule => rule.outbound === 'AI Services').site_rules).toContain('category-ai-!cn');
         expect(catchAllIndex).toBeGreaterThan(rules.findIndex(rule => rule.outbound === 'Gemini'));
         expect(catchAllIndex).toBeLessThan(rules.findIndex(rule => rule.outbound === 'Google'));
         expect(generateRules('minimal').map(rule => rule.outbound)).not.toContain('Gemini');
+        expect(getOutbounds(aiSelection)).toEqual(['AI Services', ...serviceNames, 'Google']);
     });
 
     it('generates Clash selectors with AI as the default and regions as alternatives', async () => {
-        const built = yaml.load(await new ClashConfigBuilder(input, 'balanced', [], null, 'zh-CN', 'test-agent', true).build());
+        const built = yaml.load(await new ClashConfigBuilder(input, aiSelection, [], null, 'zh-CN', 'test-agent', true).build());
         for (const name of serviceNames) {
             const selector = built['proxy-groups'].find(item => item.name === group(name));
             expect(selector.proxies[0]).toBe(group('AI Services'));
@@ -67,7 +76,7 @@ describe('AI service groups', () => {
     });
 
     it('generates sing-box selectors and matching routes', async () => {
-        const builder = new SingboxConfigBuilder(input, ['AI Services', 'Google'], [], null, 'zh-CN', 'test-agent', true);
+        const builder = new SingboxConfigBuilder(input, aiSelection, [], null, 'zh-CN', 'test-agent', true);
         await builder.build();
         for (const name of serviceNames) {
             const selector = builder.config.outbounds.find(item => item.tag === group(name));
@@ -81,7 +90,7 @@ describe('AI service groups', () => {
     });
 
     it('generates Surge groups and rules', async () => {
-        const text = await new SurgeConfigBuilder(input, ['AI Services', 'Google'], [], null, 'zh-CN', 'test-agent', true).build();
+        const text = await new SurgeConfigBuilder(input, aiSelection, [], null, 'zh-CN', 'test-agent', true).build();
         for (const name of serviceNames) {
             const line = text.split('\n').find(value => value.startsWith(`${group(name)} = select`));
             expect(line).toContain(`select, ${group('AI Services')},`);
@@ -95,7 +104,7 @@ describe('AI service groups', () => {
 
     it('generates subconverter groups and rules for both country grouping modes', () => {
         for (const groupByCountry of [true, false]) {
-            const ini = generateSubconverterConfig({ selectedRules: ['AI Services', 'Google'], lang: 'zh-CN', groupByCountry });
+            const ini = generateSubconverterConfig({ selectedRules: aiSelection, lang: 'zh-CN', groupByCountry });
             for (const name of serviceNames) {
                 const line = ini.split('\n').find(value => value.startsWith(`custom_proxy_group=${group(name)}\``));
                 expect(line).toContain(`\`select\`[]${group('AI Services')}\``);

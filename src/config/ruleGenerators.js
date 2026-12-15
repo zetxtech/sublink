@@ -5,7 +5,7 @@
 
 import { UNIFIED_RULES, PREDEFINED_RULE_SETS, SITE_RULE_SETS, IP_RULE_SETS, CLASH_SITE_RULE_SETS, CLASH_IP_RULE_SETS } from './rules.js';
 import { SITE_RULE_SET_BASE_URL, IP_RULE_SET_BASE_URL, CLASH_SITE_RULE_SET_BASE_URL, CLASH_IP_RULE_SET_BASE_URL } from './ruleUrls.js';
-import { AI_SERVICE_RULES } from './aiServiceDomains.js';
+import { AI_SERVICE_GROUP_NAMES } from './aiServiceDomains.js';
 
 // Helper function to get outbounds based on selected rule names
 export function getOutbounds(selectedRuleNames) {
@@ -13,20 +13,7 @@ export function getOutbounds(selectedRuleNames) {
 		return [];
 	}
 	const selected = new Set(selectedRuleNames);
-	const outbounds = [];
-	const add = name => {
-		if (!outbounds.includes(name)) outbounds.push(name);
-	};
-	UNIFIED_RULES.forEach(rule => {
-		if (!selected.has(rule.name)) return;
-		if (rule.name === 'AI Services') {
-			add(rule.name);
-			AI_SERVICE_RULES.forEach(service => add(service.name));
-			return;
-		}
-		add(rule.name);
-	});
-	return outbounds;
+	return UNIFIED_RULES.filter(rule => selected.has(rule.name)).map(rule => rule.name);
 }
 
 // Helper function to generate rules based on selected rule names
@@ -42,28 +29,30 @@ export function generateRules(selectedRules = [], customRules = []) {
 	const selected = new Set(selectedRules);
 	const emitted = new Set();
 	const rules = [];
+	let deferredAiServices = null;
+
+	const flushAiServices = () => {
+		if (deferredAiServices && !emitted.has(deferredAiServices.outbound)) {
+			rules.push(deferredAiServices);
+			emitted.add(deferredAiServices.outbound);
+		}
+		deferredAiServices = null;
+	};
 
 	UNIFIED_RULES.forEach(rule => {
 		if (!selected.has(rule.name)) return;
 		if (rule.name === 'AI Services') {
-			AI_SERVICE_RULES.forEach(service => {
-				rules.push({
-					site_rules: service.site_rules || [],
-					ip_rules: [],
-					domain_suffix: service.domain_suffix,
-					outbound: service.name
-				});
-				emitted.add(service.name);
-			});
-			// Match the specific providers first; the shared AI category rule catches
-			// everything else and routes it straight to the AI Services group.
-			rules.push({
+			// Providers picked individually are emitted first so their rules win;
+			// the shared AI category rule is flushed right after them.
+			deferredAiServices = {
 				site_rules: rule.site_rules,
 				ip_rules: rule.ip_rules,
 				outbound: rule.name
-			});
-			emitted.add(rule.name);
+			};
 			return;
+		}
+		if (!AI_SERVICE_GROUP_NAMES.has(rule.name)) {
+			flushAiServices();
 		}
 		if (emitted.has(rule.name)) return;
 		emitted.add(rule.name);
@@ -75,6 +64,8 @@ export function generateRules(selectedRules = [], customRules = []) {
 			outbound: rule.name
 		});
 	});
+
+	flushAiServices();
 
 	customRules.reverse();
 	customRules.forEach((rule) => {

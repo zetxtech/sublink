@@ -7,8 +7,8 @@ import { AI_SERVICE_RULES } from './aiServiceDomains.js';
 
 export const CUSTOM_RULES = [];
 
-// Each AI provider is selectable on its own; selecting "AI Services" still expands
-// to every provider below (see generateRules/getOutbounds).
+// Each AI provider is selectable on its own. Selecting "AI Services" adds only the
+// shared AI catch-all group; provider groups appear when picked individually.
 const AI_PROVIDER_RULES = AI_SERVICE_RULES.map(service => ({
 	name: service.name,
 	site_rules: service.site_rules || [],

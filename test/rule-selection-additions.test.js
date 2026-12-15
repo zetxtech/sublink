@@ -25,14 +25,14 @@ describe('individually selectable AI providers', () => {
         }
     });
 
-    it('expands AI Services and de-duplicates individual provider selections', () => {
+    it('adds providers only when they are selected individually', () => {
         expect(getOutbounds(['Gemini'])).toEqual(['Gemini']);
-        const outbounds = getOutbounds(['AI Services', 'Gemini']);
-        expect(new Set(outbounds).size).toBe(outbounds.length);
-        expect(outbounds.filter(name => name === 'Gemini')).toHaveLength(1);
+        expect(getOutbounds(['AI Services'])).toEqual(['AI Services']);
+        expect(getOutbounds(['AI Services', 'Gemini'])).toEqual(['AI Services', 'Gemini']);
         const rules = generateRules(['AI Services', 'Gemini']);
         expect(rules.filter(rule => rule.outbound === 'Gemini')).toHaveLength(1);
         expect(rules.find(rule => rule.outbound === 'AI Services').site_rules).toContain('category-ai-!cn');
+        expect(rules.findIndex(rule => rule.outbound === 'AI Services')).toBeGreaterThan(rules.findIndex(rule => rule.outbound === 'Gemini'));
     });
 
     it('generates a standalone Gemini group without referencing the missing AI Services group', async () => {
@@ -43,9 +43,12 @@ describe('individually selectable AI providers', () => {
         expect(built.rules).toContain(`DOMAIN-SUFFIX,gemini.google.com,${group('Gemini')}`);
     });
 
-    it('keeps the AI Services default when it is selected as well', async () => {
-        const built = yaml.load(await new ClashConfigBuilder(input, ['AI Services'], [], null, 'zh-CN', 'test-agent').build());
-        expect(built['proxy-groups'].find(item => item.name === group('Gemini')).proxies[0]).toBe(group('AI Services'));
+    it('does not pull in provider groups from AI Services alone', async () => {
+        const solo = yaml.load(await new ClashConfigBuilder(input, ['AI Services'], [], null, 'zh-CN', 'test-agent').build());
+        expect(solo['proxy-groups'].find(item => item.name === group('Gemini'))).toBeUndefined();
+        expect(solo['proxy-groups'].find(item => item.name === group('AI Services'))).toBeTruthy();
+        const both = yaml.load(await new ClashConfigBuilder(input, ['AI Services', 'Gemini'], [], null, 'zh-CN', 'test-agent').build());
+        expect(both['proxy-groups'].find(item => item.name === group('Gemini')).proxies[0]).toBe(group('AI Services'));
     });
 
     it('omits the AI default in surge and subconverter when only a provider is selected', async () => {
