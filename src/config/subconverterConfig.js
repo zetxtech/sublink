@@ -41,6 +41,7 @@ function buildCountryGroupRefs(countryGroupNames) {
 export function generateSubconverterConfig({ selectedRules = [], lang = 'zh-CN', includeAutoSelect = true, groupByCountry = false } = {}) {
 	const t = createTranslator(lang);
 	const rules = generateRules(selectedRules);
+	const hasAiServicesGroup = rules.some(rule => rule.outbound === 'AI Services');
 
 	const lines = ['[custom]'];
 
@@ -159,7 +160,7 @@ export function generateSubconverterConfig({ selectedRules = [], lang = 'zh-CN',
 		} else if (DIRECT_DEFAULT_RULES.has(rule.outbound)) {
 			lines.push(`custom_proxy_group=${groupName}\`select\`[]DIRECT\`[]${nodeSelectName}`);
 		} else {
-			const aiDefault = AI_SERVICE_GROUP_NAMES.has(rule.outbound) ? `[]${t('outboundNames.AI Services')}\`` : '';
+			const aiDefault = AI_SERVICE_GROUP_NAMES.has(rule.outbound) && hasAiServicesGroup ? `[]${t('outboundNames.AI Services')}\`` : '';
 			if (groupByCountry) {
 				const refs = buildCountryGroupRefs(countryGroupNames);
 				if (includeAutoSelect) {

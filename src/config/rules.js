@@ -3,7 +3,18 @@
  * Contains unified rule structure and predefined rule sets
  */
 
+import { AI_SERVICE_RULES } from './aiServiceDomains.js';
+
 export const CUSTOM_RULES = [];
+
+// Each AI provider is selectable on its own; selecting "AI Services" still expands
+// to every provider below (see generateRules/getOutbounds).
+const AI_PROVIDER_RULES = AI_SERVICE_RULES.map(service => ({
+	name: service.name,
+	site_rules: service.site_rules || [],
+	ip_rules: [],
+	domain_suffix: service.domain_suffix
+}));
 
 export const UNIFIED_RULES = [
 	{
@@ -16,6 +27,7 @@ export const UNIFIED_RULES = [
 		site_rules: ['category-ai-!cn'],
 		ip_rules: []
 	},
+	...AI_PROVIDER_RULES,
 	{
 		name: 'Bilibili',
 		site_rules: ['bilibili'],
@@ -43,7 +55,7 @@ export const UNIFIED_RULES = [
 	},
 	{
 		name: 'Telegram',
-		site_rules: [],
+		site_rules: ['telegram'],
 		ip_rules: ['telegram']
 	},
 	{
@@ -67,6 +79,26 @@ export const UNIFIED_RULES = [
 		ip_rules: []
 	},
 	{
+		name: 'Discord',
+		site_rules: ['discord'],
+		ip_rules: []
+	},
+	{
+		name: 'WhatsApp',
+		site_rules: ['whatsapp'],
+		ip_rules: []
+	},
+	{
+		name: 'Line',
+		site_rules: ['line'],
+		ip_rules: []
+	},
+	{
+		name: 'VK',
+		site_rules: ['vk'],
+		ip_rules: []
+	},
+	{
 		name: 'Streaming',
 		site_rules: ['netflix', 'hulu', 'disney', 'hbo', 'amazon', 'bahamut'],
 		ip_rules: []
@@ -77,8 +109,43 @@ export const UNIFIED_RULES = [
 		ip_rules: []
 	},
 	{
+		name: 'Twitch',
+		site_rules: ['twitch'],
+		ip_rules: []
+	},
+	{
+		name: 'SoundCloud',
+		site_rules: ['soundcloud'],
+		ip_rules: []
+	},
+	{
+		name: 'Prime Video',
+		site_rules: ['primevideo'],
+		ip_rules: []
+	},
+	{
 		name: 'Gaming',
 		site_rules: ['steam', 'epicgames', 'ea', 'ubisoft', 'blizzard'],
+		ip_rules: []
+	},
+	{
+		name: 'PlayStation',
+		site_rules: ['playstation'],
+		ip_rules: []
+	},
+	{
+		name: 'Xbox',
+		site_rules: ['xbox'],
+		ip_rules: []
+	},
+	{
+		name: 'Nintendo',
+		site_rules: ['nintendo'],
+		ip_rules: []
+	},
+	{
+		name: 'Riot Games',
+		site_rules: ['riot'],
 		ip_rules: []
 	},
 	{
@@ -100,6 +167,31 @@ export const UNIFIED_RULES = [
 	{
 		name: 'Cloud Services',
 		site_rules: ['aws', 'azure', 'digitalocean', 'heroku', 'dropbox'],
+		ip_rules: []
+	},
+	{
+		name: 'NVIDIA',
+		site_rules: ['nvidia'],
+		ip_rules: []
+	},
+	{
+		name: 'Adobe',
+		site_rules: ['adobe'],
+		ip_rules: []
+	},
+	{
+		name: 'Oracle',
+		site_rules: ['oracle'],
+		ip_rules: []
+	},
+	{
+		name: 'IBM',
+		site_rules: ['ibm'],
+		ip_rules: []
+	},
+	{
+		name: 'Speedtest',
+		site_rules: ['category-speedtest'],
 		ip_rules: []
 	},
 	{

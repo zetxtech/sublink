@@ -12,11 +12,21 @@ export function getOutbounds(selectedRuleNames) {
 	if (!selectedRuleNames || !Array.isArray(selectedRuleNames)) {
 		return [];
 	}
-	return UNIFIED_RULES
-		.filter(rule => selectedRuleNames.includes(rule.name))
-		.flatMap(rule => rule.name === 'AI Services'
-			? [rule.name, ...AI_SERVICE_RULES.map(service => service.name)]
-			: [rule.name]);
+	const selected = new Set(selectedRuleNames);
+	const outbounds = [];
+	const add = name => {
+		if (!outbounds.includes(name)) outbounds.push(name);
+	};
+	UNIFIED_RULES.forEach(rule => {
+		if (!selected.has(rule.name)) return;
+		if (rule.name === 'AI Services') {
+			add(rule.name);
+			AI_SERVICE_RULES.forEach(service => add(service.name));
+			return;
+		}
+		add(rule.name);
+	});
+	return outbounds;
 }
 
 // Helper function to generate rules based on selected rule names
@@ -29,28 +39,35 @@ export function generateRules(selectedRules = [], customRules = []) {
 		selectedRules = PREDEFINED_RULE_SETS.minimal;
 	}
 
+	const selected = new Set(selectedRules);
+	const emitted = new Set();
 	const rules = [];
 
 	UNIFIED_RULES.forEach(rule => {
-		if (selectedRules.includes(rule.name)) {
-			if (rule.name === 'AI Services') {
-				rules.push({ site_rules: [], ip_rules: [], outbound: rule.name });
-				AI_SERVICE_RULES.forEach(service => rules.push({
+		if (!selected.has(rule.name)) return;
+		if (rule.name === 'AI Services') {
+			rules.push({ site_rules: [], ip_rules: [], outbound: rule.name });
+			emitted.add(rule.name);
+			AI_SERVICE_RULES.forEach(service => {
+				rules.push({
 					site_rules: service.site_rules || [],
 					ip_rules: [],
 					domain_suffix: service.domain_suffix,
 					outbound: service.name
-				}));
-				return;
-			}
-			rules.push({
-				site_rules: rule.site_rules,
-				ip_rules: rule.ip_rules,
-				domain_suffix: rule?.domain_suffix,
-				ip_cidr: rule?.ip_cidr,
-				outbound: rule.name
+				});
+				emitted.add(service.name);
 			});
+			return;
 		}
+		if (emitted.has(rule.name)) return;
+		emitted.add(rule.name);
+		rules.push({
+			site_rules: rule.site_rules,
+			ip_rules: rule.ip_rules,
+			domain_suffix: rule?.domain_suffix,
+			ip_cidr: rule?.ip_cidr,
+			outbound: rule.name
+		});
 	});
 
 	customRules.reverse();

@@ -277,7 +277,7 @@ export class SurgeConfigBuilder extends BaseConfigBuilder {
     addOutboundGroups(outbounds, proxyList) {
         outbounds.forEach(outbound => {
             if (outbound !== this.t('outboundNames.Node Select')) {
-                let options = withDefaultAIGroup(outbound, this.buildAggregatedOptions(proxyList), this.t);
+                let options = withDefaultAIGroup(outbound, this.buildAggregatedOptions(proxyList), this.t, outbounds);
                 const name = this.t(`outboundNames.${outbound}`);
                 if (this.hasProxyGroup(name)) {
                     return;

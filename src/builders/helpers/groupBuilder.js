@@ -2,8 +2,9 @@ import { AI_SERVICE_GROUP_NAMES } from '../../config/aiServiceDomains.js';
 
 const normalize = (value) => typeof value === 'string' ? value.trim() : value;
 
-export function withDefaultAIGroup(outbound, options, translator) {
-    return AI_SERVICE_GROUP_NAMES.has(outbound)
+export function withDefaultAIGroup(outbound, options, translator, availableOutbounds = null) {
+    const aiGroupAvailable = !availableOutbounds || availableOutbounds.includes('AI Services');
+    return (AI_SERVICE_GROUP_NAMES.has(outbound) && aiGroupAvailable)
         ? uniqueNames([translator('outboundNames.AI Services'), ...options])
         : options;
 }

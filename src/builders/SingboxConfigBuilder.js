@@ -201,7 +201,7 @@ export class SingboxConfigBuilder extends BaseConfigBuilder {
     addOutboundGroups(outbounds, proxyList) {
         outbounds.forEach(outbound => {
             if (outbound !== this.t('outboundNames.Node Select')) {
-                let selectorMembers = withDefaultAIGroup(outbound, this.buildSelectorMembers(proxyList), this.t);
+                let selectorMembers = withDefaultAIGroup(outbound, this.buildSelectorMembers(proxyList), this.t, outbounds);
                 const tag = this.t(`outboundNames.${outbound}`);
                 if (this.hasOutboundTag(tag)) {
                     return;

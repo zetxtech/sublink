@@ -421,7 +421,7 @@ export class ClashConfigBuilder extends BaseConfigBuilder {
             if (outbound !== this.t('outboundNames.Node Select')) {
                 const name = this.t(`outboundNames.${outbound}`);
                 if (!this.hasProxyGroup(name)) {
-                    let proxies = withDefaultAIGroup(outbound, this.buildSelectGroupMembers(proxyList), this.t);
+                    let proxies = withDefaultAIGroup(outbound, this.buildSelectGroupMembers(proxyList), this.t, outbounds);
                     // For rules that should default to DIRECT, move DIRECT to the front
                     if (DIRECT_DEFAULT_RULES.has(outbound)) {
                         proxies = ['DIRECT', ...proxies.filter(p => p !== 'DIRECT')];
