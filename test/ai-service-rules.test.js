@@ -24,7 +24,7 @@ const services = {
     'Character AI': ['character.ai'],
     Manus: ['manus.im']
 };
-const serviceNames = [...Object.keys(services), 'Other AI Services'];
+const serviceNames = Object.keys(services);
 const input = `
 proxies:
   - name: US-Node
@@ -43,8 +43,10 @@ describe('AI service groups', () => {
             expect(rules.find(rule => rule.outbound === name).domain_suffix).toEqual(expect.arrayContaining(domains));
         }
         expect(rules.find(rule => rule.outbound === 'Gemini').domain_suffix).not.toContain('play.google.com');
-        expect(rules.find(rule => rule.outbound === 'Other AI Services').site_rules).toContain('category-ai-!cn');
-        expect(rules.findIndex(rule => rule.outbound === 'Other AI Services')).toBeLessThan(rules.findIndex(rule => rule.outbound === 'Google'));
+        const catchAllIndex = rules.findIndex(rule => rule.outbound === 'AI Services');
+        expect(rules.find(rule => rule.outbound === 'AI Services').site_rules).toContain('category-ai-!cn');
+        expect(catchAllIndex).toBeGreaterThan(rules.findIndex(rule => rule.outbound === 'Gemini'));
+        expect(catchAllIndex).toBeLessThan(rules.findIndex(rule => rule.outbound === 'Google'));
         expect(generateRules('minimal').map(rule => rule.outbound)).not.toContain('Gemini');
     });
 
@@ -59,7 +61,7 @@ describe('AI service groups', () => {
             for (const domain of domains) {
                 const index = built.rules.indexOf(`DOMAIN-SUFFIX,${domain},${group(name)}`);
                 expect(index).toBeGreaterThanOrEqual(0);
-                expect(index).toBeLessThan(built.rules.indexOf(`RULE-SET,category-ai-!cn,${group('Other AI Services')}`));
+                expect(index).toBeLessThan(built.rules.indexOf(`RULE-SET,category-ai-!cn,${group('AI Services')}`));
             }
         }
     });
@@ -75,7 +77,7 @@ describe('AI service groups', () => {
         for (const [name, domains] of Object.entries(services)) {
             expect(builder.config.route.rules.find(rule => rule.outbound === group(name)).domain_suffix).toEqual(expect.arrayContaining(domains));
         }
-        expect(builder.config.route.rules.find(rule => rule.outbound === group('Other AI Services')).rule_set).toContain('category-ai-!cn');
+        expect(builder.config.route.rules.find(rule => rule.outbound === group('AI Services')).rule_set).toContain('category-ai-!cn');
     });
 
     it('generates Surge groups and rules', async () => {
@@ -88,7 +90,7 @@ describe('AI service groups', () => {
         for (const [name, domains] of Object.entries(services)) {
             for (const domain of domains) expect(text).toContain(`DOMAIN-SUFFIX,${domain},${group(name)}`);
         }
-        expect(text).toContain(`category-ai-!cn.conf,${group('Other AI Services')}`);
+        expect(text).toContain(`category-ai-!cn.conf,${group('AI Services')}`);
     });
 
     it('generates subconverter groups and rules for both country grouping modes', () => {
@@ -102,7 +104,7 @@ describe('AI service groups', () => {
             for (const [name, domains] of Object.entries(services)) {
                 for (const domain of domains) expect(ini).toContain(`ruleset=${group(name)},[]DOMAIN-SUFFIX,${domain}`);
             }
-            expect(ini).toContain(`ruleset=${group('Other AI Services')},[]GEOSITE,category-ai-!cn`);
+            expect(ini).toContain(`ruleset=${group('AI Services')},[]GEOSITE,category-ai-!cn`);
         }
     });
 });

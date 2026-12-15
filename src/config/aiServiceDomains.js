@@ -84,8 +84,7 @@ export const AI_SERVICE_RULES = [
 	{ name: 'Poe', domain_suffix: ['poe.com', 'poecdn.net'] },
 	{ name: 'OpenRouter', domain_suffix: ['openrouter.ai'] },
 	{ name: 'Character AI', domain_suffix: ['character.ai'] },
-	{ name: 'Manus', domain_suffix: ['manus.im'] },
-	{ name: 'Other AI Services', site_rules: ['category-ai-!cn'] }
+	{ name: 'Manus', domain_suffix: ['manus.im'] }
 ];
 
 export const AI_SERVICE_GROUP_NAMES = new Set(AI_SERVICE_RULES.map(rule => rule.name));

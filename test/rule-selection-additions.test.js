@@ -19,7 +19,7 @@ proxies:
 
 describe('individually selectable AI providers', () => {
     it('keeps every provider out of the default presets but in comprehensive', () => {
-        for (const name of ['Gemini', 'Muse', 'ChatGPT', 'Other AI Services']) {
+        for (const name of ['Gemini', 'Muse', 'ChatGPT', 'Manus']) {
             expect(PREDEFINED_RULE_SETS.balanced).not.toContain(name);
             expect(PREDEFINED_RULE_SETS.comprehensive).toContain(name);
         }
@@ -32,7 +32,7 @@ describe('individually selectable AI providers', () => {
         expect(outbounds.filter(name => name === 'Gemini')).toHaveLength(1);
         const rules = generateRules(['AI Services', 'Gemini']);
         expect(rules.filter(rule => rule.outbound === 'Gemini')).toHaveLength(1);
-        expect(rules.find(rule => rule.outbound === 'Other AI Services').site_rules).toContain('category-ai-!cn');
+        expect(rules.find(rule => rule.outbound === 'AI Services').site_rules).toContain('category-ai-!cn');
     });
 
     it('generates a standalone Gemini group without referencing the missing AI Services group', async () => {

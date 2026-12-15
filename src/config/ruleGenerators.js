@@ -46,8 +46,6 @@ export function generateRules(selectedRules = [], customRules = []) {
 	UNIFIED_RULES.forEach(rule => {
 		if (!selected.has(rule.name)) return;
 		if (rule.name === 'AI Services') {
-			rules.push({ site_rules: [], ip_rules: [], outbound: rule.name });
-			emitted.add(rule.name);
 			AI_SERVICE_RULES.forEach(service => {
 				rules.push({
 					site_rules: service.site_rules || [],
@@ -57,6 +55,14 @@ export function generateRules(selectedRules = [], customRules = []) {
 				});
 				emitted.add(service.name);
 			});
+			// Match the specific providers first; the shared AI category rule catches
+			// everything else and routes it straight to the AI Services group.
+			rules.push({
+				site_rules: rule.site_rules,
+				ip_rules: rule.ip_rules,
+				outbound: rule.name
+			});
+			emitted.add(rule.name);
 			return;
 		}
 		if (emitted.has(rule.name)) return;
