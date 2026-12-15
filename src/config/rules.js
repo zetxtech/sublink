@@ -72,6 +72,11 @@ export const UNIFIED_RULES = [
 		ip_rules: []
 	},
 	{
+		name: 'Spotify',
+		site_rules: ['spotify'],
+		ip_rules: []
+	},
+	{
 		name: 'Gaming',
 		site_rules: ['steam', 'epicgames', 'ea', 'ubisoft', 'blizzard'],
 		ip_rules: []
@@ -85,6 +90,12 @@ export const UNIFIED_RULES = [
 		name: 'Financial',
 		site_rules: ['paypal', 'visa', 'mastercard', 'stripe', 'wise'],
 		ip_rules: []
+	},
+	{
+		name: 'US Government',
+		site_rules: [],
+		ip_rules: [],
+		domain_suffix: ['gov', 'mil']
 	},
 	{
 		name: 'Cloud Services',
